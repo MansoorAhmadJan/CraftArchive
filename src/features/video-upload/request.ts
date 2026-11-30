@@ -23,6 +23,8 @@ export function requestGuide(file: File, duration: number, onProgress: (progress
       const message = typeof xhr.response?.error === "string" ? xhr.response.error : null;
       if (xhr.status === 413) {
         reject(new Error(message ?? "This clip exceeds the upload limit. Choose a smaller file."));
+      } else if (xhr.status === 429) {
+        reject(new Error(message ?? "Too many analysis requests. Wait a minute and try again."));
       } else if (xhr.status === 504) {
         reject(new Error(message ?? "Analysis took too long. Try again with a shorter clip."));
       } else {

@@ -142,6 +142,7 @@ progress { width: min(100%, 230px); height: .6rem; accent-color: var(--clay); }
 .record-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: .65rem 1rem; margin: 0; }
 .record-grid dt, .editor-fields label > span { font-size: .9rem; font-weight: 700; }
 .record-grid dd, .step-evidence dd { margin: 0; color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; }
+.record-grid .source-attribution a { display: inline-block; max-inline-size: 100%; unicode-bidi: isolate; color: var(--clay-dark); font-size: .9rem; text-decoration: underline; text-underline-offset: .15em; }
 .editor-fields label { display: grid; align-content: start; gap: .2rem; }
 .editor-fields select { width: 100%; border: 1px solid #cfbba6; background: #fffdf9; padding: .5rem .6rem; border-radius: 5px; }
 .evidence-tag { display: inline-block; margin-bottom: .3rem; padding: .15rem .5rem; border-radius: 5px; background: #f1e1d0; color: var(--clay-dark); font-size: .875rem; font-weight: 650; }

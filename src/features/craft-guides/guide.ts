@@ -25,13 +25,15 @@ type AnalysisGuide = {
   tools: Translation[];
   materials: Translation[];
   safety: Translation[];
+  safetyEvidence: Translation[];
   mistakes: Translation[];
   gaps: Translation[];
   steps: GuideStep[];
 };
 
-export type Guide = AnalysisGuide & { metadata: GuideMetadata };
-export const guideLists = ["tools", "materials", "safety", "mistakes", "gaps"] as const;
+// Existing IndexedDB records predate the separate footage-based safety notes.
+export type Guide = Omit<AnalysisGuide, "safetyEvidence"> & { safetyEvidence?: Translation[]; metadata: GuideMetadata };
+export const guideLists = ["tools", "materials", "safetyEvidence", "safety", "mistakes", "gaps"] as const;
 
 const textSchema = { type: "string" };
 const translationSchema = {
@@ -48,6 +50,7 @@ const guideProperties = {
   tools: listSchema,
   materials: listSchema,
   safety: listSchema,
+  safetyEvidence: listSchema,
   mistakes: listSchema,
   gaps: listSchema,
   steps: {

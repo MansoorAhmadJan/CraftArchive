@@ -2,6 +2,7 @@
 
 import { Clock3, Download, Eye, ImageOff, ListChecks, Package, PencilLine, Printer, Save, ShieldCheck, TriangleAlert, Wrench } from "lucide-react";
 import { useState } from "react";
+import { attributionParts } from "@/features/craft-guides/attribution";
 import { languageCopy } from "@/features/craft-guides/copy";
 import { formatTimestamp, guideLists, languages, metadataFields, type Guide, type GuideStep, type Language, type Translation } from "@/features/craft-guides/guide";
 import { downloadGuide, printGuide } from "@/features/export/download";
@@ -20,7 +21,7 @@ type Props = {
   onSeek?: (seconds: number) => void;
 };
 
-const listIcons = { tools: Wrench, materials: Package, safety: ShieldCheck, mistakes: TriangleAlert, gaps: Eye };
+const listIcons = { tools: Wrench, materials: Package, safety: ShieldCheck, safetyEvidence: Eye, mistakes: TriangleAlert, gaps: Eye };
 const stepTextFields = ["title", "instruction", "evidence", "why"] as const;
 
 export function GuideEditor({ guide, frames, language, editing, saved, saving, onLanguage, onEdit, onChange, onSave, onSeek }: Props) {
@@ -30,7 +31,7 @@ export function GuideEditor({ guide, frames, language, editing, saved, saving, o
 
   function changeList(key: (typeof guideLists)[number], text: string) {
     const lines = text.split("\n");
-    const previous = guide[key];
+    const previous = guide[key] ?? [];
     const empty: Translation = { en: "", ur: "", ps: "" };
     const next = Array.from({ length: Math.max(lines.length, previous.length) }, (_, index) =>
       changeText(previous[index] ?? empty, lines[index] ?? ""));
@@ -87,19 +88,31 @@ export function GuideEditor({ guide, frames, language, editing, saved, saving, o
             </div>
           ) : (
             <dl className="record-grid">
-              {metadataFields.map((field) => <div key={field}><dt>{copy[field]}</dt><dd dir="auto">{guide.metadata[field].trim() || copy.empty}</dd></div>)}
+              {metadataFields.map((field) => (
+                <div key={field}><dt>{copy[field]}</dt>
+                  <dd dir="auto" className={field === "sourceAttribution" ? "source-attribution" : undefined}>
+                    {field === "sourceAttribution" && guide.metadata[field].trim()
+                      ? attributionParts(guide.metadata[field]).map((part, index) => typeof part === "string" ? part : (
+                        <a key={index} href={part.href} title={part.href} target="_blank" rel="noopener noreferrer" dir="ltr">{part.label}</a>
+                      ))
+                      : guide.metadata[field].trim() || copy.empty}
+                  </dd>
+                </div>
+              ))}
             </dl>
           )}
         </section>
         <div className="supply-grid">
           {guideLists.map((key) => {
             const Icon = listIcons[key];
-            const entries = guide[key].map((item) => item[language]);
+            const entries = (guide[key] ?? []).map((item) => item[language]);
             const visible = entries.filter((item) => item.trim());
             return (
               <section key={key} className={`supply-card ${key}`}>
                 <h4><Icon size={18} />{copy[key]}</h4>
-                {(key === "mistakes" || key === "safety") && <span className="evidence-tag">{copy.advice}</span>}
+                {key === "mistakes" && <span className="evidence-tag">{copy.advice}</span>}
+                {key === "safety" && <span className="evidence-tag">{copy.safetyAdvice}</span>}
+                {key === "safetyEvidence" && <span className="evidence-tag">{copy.observed}</span>}
                 {editing ? (
                   <textarea key={language} aria-label={copy[key]} rows={5} defaultValue={entries.join("\n").trimEnd()} onChange={(event) => changeList(key, event.target.value)} />
                 ) : visible.length ? <ul>{visible.map((item, index) => <li key={index}>{item}</li>)}</ul> : <p>{copy.empty}</p>}

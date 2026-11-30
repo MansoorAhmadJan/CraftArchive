@@ -6,7 +6,9 @@ The Next.js App Router serves the studio and sample media. The browser retains a
 
 The server alone uses `GEMINI_API_KEY`. It sends the video inline to Gemini and validates the JSON schema and application constraints, including translations, evidence classifications, chronology, and timestamp range. A model failure returns an error to the studio. The browser seeks through the original video and uses canvas to capture the validated step timestamps.
 
-Each step carries a title, technique, evidence description, rationale, and an observed or inferred classification. The rationale is displayed as AI inference, while common mistakes and safety precautions are labeled as AI guidance. Gaps record ambiguities or stages the footage omits. The archivist enters cultural and source metadata. New guides are drafts, and editing a reviewed guide returns it to draft so the review label reflects the current revision.
+Each step carries a title, technique, evidence description, rationale, and an observed or inferred classification. The guide displays footage-supported safety measures separately from craft-specific precautions Gemini recommends. Common mistakes are labeled as AI guidance. Gaps record ambiguities or stages the footage omits. The archivist enters cultural and source metadata. New guides are drafts, and editing a reviewed guide returns it to draft so the review label reflects the current revision.
+
+On Vercel, the project Firewall rate-limits `POST /api/analyze` before the function reads an upload or calls Gemini. The rule is configured separately from the Git deployment. The upload UI handles both firewall and Gemini 429 responses.
 
 ## Browser archive
 
@@ -16,6 +18,8 @@ IndexedDB database `craftarchive` version 1 has two object stores keyed by guide
 - `summaries` holds translated titles, region, tradition, review status, and dates. Search reads summaries and loads the full guide only when opened.
 
 Saving or deleting writes both stores in one transaction. Existing entries are updated only if the saved revision still matches the version opened in the studio. **Save to library** commits the current edits. The archive belongs to one browser profile and site origin. It has no server sync, and the original video is retained only while open in the studio. IndexedDB storage can be cleared by the browser or user.
+
+Earlier guides keep their existing translations, safety recommendations, review status, and keyframes. The separate safety evidence list is optional when reading those records, so the release needs no IndexedDB schema migration.
 
 ## Export
 

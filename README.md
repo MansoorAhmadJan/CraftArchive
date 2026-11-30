@@ -1,5 +1,7 @@
 # CraftArchive
 
+[Live CraftArchive on Vercel](https://craft-archive.vercel.app/)
+
 CraftArchive turns traditional craft footage into an editable, multilingual archive record. Gemini identifies techniques and explains why steps matter. Each step distinguishes footage evidence from inference, and the guide flags gaps, common mistakes, and safety precautions. The browser captures a real frame at each step timestamp.
 
 ## Local setup
@@ -45,9 +47,14 @@ Run `npm run lint` and `npm run build`. Use `npm start` to run the production bu
 1. Import the CraftArchive repository into Vercel and select the Next.js preset and Node.js 24.x.
 2. Add `GEMINI_API_KEY` to the intended Vercel environments and optionally set `GEMINI_MODEL`.
 3. Keep Fluid Compute enabled so the Node.js function can run with its configured 120-second maximum. The Gemini call times out after 100 seconds so the route can return a helpful error before the function deadline.
-4. Deploy and generate a guide from the built-in sample. Add archive metadata, save, refresh, and reopen the saved entry. Check the saved keyframes, RTL language views, offline HTML, and browser print preview. Test an original video over 4 MB and under 60 seconds to exercise browser compression.
+4. Configure the analysis rate limit for the Vercel project as described below.
+5. Deploy and generate a guide from the built-in sample. Add archive metadata, save, refresh, and reopen the saved entry. Check the saved keyframes, RTL language views, offline HTML, and browser print preview. Test an original video over 4 MB and under 60 seconds to exercise browser compression.
 
 The browser uploads binary video directly to the Next.js route. The 4 MB API cap fits within Vercel’s default 4.5 MB request limit. The server sends the uploaded copy inline to Gemini and returns validated guide JSON. The browser extracts and embeds the keyframes locally from the original video.
+
+### Vercel analysis rate limit
+
+In the CraftArchive project’s Firewall settings, add a custom rule with **Request Path equals `/api/analyze`** and **HTTP Method equals `POST`** in the same condition group. Use **Rate Limit**, a fixed window of **60 seconds**, **5 requests** keyed by **IP**, and **429** when exceeded. Publish the rule. Vercel counts requests before they reach the function, so the limit applies across serverless instances without an application database. This is a project setting and needs to be published separately from the Git deployment. [Vercel WAF rate limiting](https://vercel.com/docs/vercel-firewall/vercel-waf/rate-limiting)
 
 See [Architecture](ARCHITECTURE.md) for the analysis contract, storage model, and export flow.
 
