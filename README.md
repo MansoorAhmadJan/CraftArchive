@@ -1,6 +1,6 @@
 # CraftArchive
 
-CraftArchive turns traditional craft footage into a multilingual guide. Gemini reads the clip to identify tools, materials, steps, and safety precautions. The browser captures a real frame at each step timestamp. The guide can be edited in English, Urdu, or Pashto and exported as a self-contained HTML file with all three languages and the captured images.
+CraftArchive turns traditional craft footage into an editable, multilingual archive record. Gemini identifies techniques and explains why steps matter. Each step distinguishes footage evidence from inference, and the guide flags gaps, common mistakes, and safety precautions. The browser captures a real frame at each step timestamp.
 
 ## Local setup
 
@@ -13,7 +13,12 @@ npm run dev
 
 Open `http://localhost:3000`. If PowerShell blocks `npm.ps1`, use `npm.cmd` in place of `npm`.
 
-Choose or drop a short MP4 or WebM clip, preview it, then select **Generate guide**. Use the language buttons to review translations, **Edit guide** to make changes, and **Export guide** to download the result. Selecting a step image seeks the source clip to its timestamp. Export before refreshing or starting a new video, as edits live in the current browser session.
+1. Choose or drop an MP4 or WebM clip, or select **Try the pottery sample**. Preview the footage and select **Generate guide**.
+2. Switch between English, Urdu, and Pashto. Use **Edit guide** to correct the technique, evidence labels, and translations, and add verified artisan name, region, craft tradition, cultural context, and source attribution. Mark the guide **Human-reviewed** after review. Editing a reviewed guide returns it to draft until you mark it reviewed again.
+3. Select **Save to library**. Search the library by title in any supported language, region, or tradition. Open an entry to edit, save again, or export it. The library also lets you delete an entry and its keyframes.
+4. Use **Export HTML** for an offline copy with all three languages, metadata, and embedded keyframes. **Print / Save PDF** opens a printable copy and the browser print dialog. Select **Save as PDF** as the printer destination.
+
+Save before refreshing or leaving the page. The library uses IndexedDB in the current browser profile and site origin. Saved guides include keyframes but do not include the original video. While the original clip is open, selecting a step image seeks to its timestamp. Clearing site data removes the local archive. Export records you need to keep or move between devices.
 
 Use a clip with clear, visible changes in technique. Clips can be up to 60 seconds. For the broadest playback support, use H.264 MP4. When you generate a guide from a clip over 4 MB, the browser compresses a copy for Gemini and keeps the original for preview and keyframes. Keep the tab visible during compression, which runs at playback speed and may take a second pass. If your browser cannot compress the clip, try a lower-resolution export or a clip under 4 MB.
 
@@ -25,6 +30,7 @@ src/
   features/
     video-upload/                Video upload
     craft-guides/                Generated craft guides
+    library/                     IndexedDB records and searchable summaries
     keyframes/                   Video keyframe display
     instruction-editor/          Editable instructions
     export/                      Guide export
@@ -39,11 +45,13 @@ Run `npm run lint` and `npm run build`. Use `npm start` to run the production bu
 1. Import the CraftArchive repository into Vercel and select the Next.js preset and Node.js 24.x.
 2. Add `GEMINI_API_KEY` to the intended Vercel environments and optionally set `GEMINI_MODEL`.
 3. Keep Fluid Compute enabled so the Node.js function can run with its configured 120-second maximum. The Gemini call times out after 100 seconds so the route can return a helpful error before the function deadline.
-4. Deploy and generate a guide from a short clip. Confirm the frames appear, switch between all three languages, make an edit, and reopen the exported HTML.
+4. Deploy and generate a guide from the built-in sample. Add archive metadata, save, refresh, and reopen the saved entry. Check the saved keyframes, RTL language views, offline HTML, and browser print preview. Test an original video over 4 MB and under 60 seconds to exercise browser compression.
 
 The browser uploads binary video directly to the Next.js route. The 4 MB API cap fits within Vercel’s default 4.5 MB request limit. The server sends the uploaded copy inline to Gemini and returns validated guide JSON. The browser extracts and embeds the keyframes locally from the original video.
 
-For a smoke test, use this [18-second pottery clip by khanhhoangminh on Pexels](https://videos.pexels.com/video-files/15875085/15875085-sd_640_360_24fps.mp4).
+See [Architecture](ARCHITECTURE.md) for the analysis contract, storage model, and export flow.
+
+The built-in sample includes English visual descriptions. Footage by [khanhhoangminh on Pexels](https://www.pexels.com/video/a-person-is-making-a-pottery-wheel-with-their-hands-15875085/) under the [Pexels license](https://www.pexels.com/license/). The credit identifies the footage creator. Enter the artisan and the craft’s origin only when you can verify them.
 
 [Gemini model capabilities](https://aistudio.google.com/docs/models/gemini-3.5-flash-lite) · [Gemini video input](https://ai.google.dev/gemini-api/docs/video-understanding) · [Vercel function limits](https://vercel.com/docs/functions/limitations) · [Vercel environment variables](https://vercel.com/docs/environment-variables)
 

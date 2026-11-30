@@ -1,26 +1,34 @@
-"use client";
+﻿"use client";
 
-import { Clock3, Download, ImageOff, ListChecks, Package, PencilLine, ShieldCheck, Wrench } from "lucide-react";
-import { formatTimestamp, languages, type Guide, type Language, type Translation } from "@/features/craft-guides/guide";
-import { downloadGuide, languageCopy } from "@/features/export/download";
+import { Clock3, Download, Eye, ImageOff, ListChecks, Package, PencilLine, Printer, Save, ShieldCheck, TriangleAlert, Wrench } from "lucide-react";
+import { useState } from "react";
+import { languageCopy } from "@/features/craft-guides/copy";
+import { formatTimestamp, guideLists, languages, metadataFields, type Guide, type GuideStep, type Language, type Translation } from "@/features/craft-guides/guide";
+import { downloadGuide, printGuide } from "@/features/export/download";
 
 type Props = {
   guide: Guide;
   frames: (string | null)[];
   language: Language;
   editing: boolean;
+  saved: boolean;
+  saving: boolean;
   onLanguage: (language: Language) => void;
   onEdit: () => void;
   onChange: (guide: Guide) => void;
-  onSeek: (seconds: number) => void;
+  onSave: () => void;
+  onSeek?: (seconds: number) => void;
 };
 
-export function GuideEditor({ guide, frames, language, editing, onLanguage, onEdit, onChange, onSeek }: Props) {
+const listIcons = { tools: Wrench, materials: Package, safety: ShieldCheck, mistakes: TriangleAlert, gaps: Eye };
+const stepTextFields = ["title", "instruction", "evidence", "why"] as const;
+
+export function GuideEditor({ guide, frames, language, editing, saved, saving, onLanguage, onEdit, onChange, onSave, onSeek }: Props) {
+  const [printError, setPrintError] = useState(false);
   const copy = languageCopy[language];
-  const lists = [{ key: "tools", icon: Wrench }, { key: "materials", icon: Package }, { key: "safety", icon: ShieldCheck }] as const;
   const changeText = (text: Translation, value: string) => ({ ...text, [language]: value });
 
-  function changeList(key: "tools" | "materials" | "safety", text: string) {
+  function changeList(key: (typeof guideLists)[number], text: string) {
     const lines = text.split("\n");
     const previous = guide[key];
     const empty: Translation = { en: "", ur: "", ps: "" };
@@ -29,15 +37,22 @@ export function GuideEditor({ guide, frames, language, editing, onLanguage, onEd
     onChange({ ...guide, [key]: next });
   }
 
+  function changeStep(index: number, fields: Partial<GuideStep>) {
+    onChange({ ...guide, steps: guide.steps.map((step, position) => position === index ? { ...step, ...fields } : step) });
+  }
+
   return (
     <section className="guide" aria-labelledby="guide-heading">
       <div className="guide-toolbar">
         <div className="guide-label"><ListChecks size={19} /><h2 id="guide-heading">Craft guide</h2></div>
         <div className="guide-actions">
           <button className="button secondary" onClick={onEdit}><PencilLine size={16} />{editing ? "Done editing" : "Edit guide"}</button>
-          <button className="button primary" onClick={() => downloadGuide(guide, frames, language)}><Download size={16} />Export guide</button>
+          <button className="button secondary" onClick={() => downloadGuide(guide, frames, language)}><Download size={16} />Export HTML</button>
+          <button className="button secondary" onClick={() => setPrintError(!printGuide(guide, frames, language))}><Printer size={16} />Print / Save PDF</button>
+          <button className="button primary" onClick={onSave} disabled={saving || saved}><Save size={16} />{saving ? "Saving…" : saved ? "Saved" : "Save to library"}</button>
         </div>
       </div>
+      {printError && <p className="error-message" role="alert">Allow pop-ups for CraftArchive, or print from the downloaded HTML guide.</p>}
       <div className="language-switch" role="group" aria-label="Guide language">
         {languages.map((item) => (
           <button key={item} type="button" lang={item} aria-pressed={language === item} onClick={() => onLanguage(item)}>
@@ -48,17 +63,43 @@ export function GuideEditor({ guide, frames, language, editing, onLanguage, onEd
       <div className="guide-content" lang={language} dir={language === "en" ? "ltr" : "rtl"}>
         {editing ? (
           <div className="editor-fields">
-            <input aria-label="Craft title" value={guide.title[language]} onChange={(event) => onChange({ ...guide, title: changeText(guide.title, event.target.value) })} />
-            <textarea aria-label="Overview" rows={4} value={guide.overview[language]} onChange={(event) => onChange({ ...guide, overview: changeText(guide.overview, event.target.value) })} />
+            <input aria-label={copy.title} value={guide.title[language]} onChange={(event) => onChange({ ...guide, title: changeText(guide.title, event.target.value) })} />
+            <textarea aria-label={copy.overview} rows={4} value={guide.overview[language]} onChange={(event) => onChange({ ...guide, overview: changeText(guide.overview, event.target.value) })} />
           </div>
         ) : <><h3 className="guide-title">{guide.title[language]}</h3><p className="guide-overview">{guide.overview[language]}</p></>}
+        <section className="record-card" aria-labelledby="record-heading">
+          <div className="record-heading"><h4 id="record-heading">{copy.metadata}</h4><span className="evidence-tag">{copy[guide.metadata.reviewStatus]}</span></div>
+          {editing ? (
+            <div className="record-grid editor-fields">
+              {metadataFields.map((field) => {
+                const props = {
+                  value: guide.metadata[field],
+                  dir: "auto",
+                  onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => onChange({ ...guide, metadata: { ...guide.metadata, [field]: event.target.value } }),
+                };
+                return <label key={field}><span>{copy[field]}</span>{field === "culturalContext" || field === "sourceAttribution" ? <textarea rows={3} {...props} /> : <input {...props} />}</label>;
+              })}
+              <label><span>{copy.reviewStatus}</span>
+                <select value={guide.metadata.reviewStatus} onChange={(event) => onChange({ ...guide, metadata: { ...guide.metadata, reviewStatus: event.target.value === "reviewed" ? "reviewed" : "draft" } })}>
+                  <option value="draft">{copy.draft}</option><option value="reviewed">{copy.reviewed}</option>
+                </select>
+              </label>
+            </div>
+          ) : (
+            <dl className="record-grid">
+              {metadataFields.map((field) => <div key={field}><dt>{copy[field]}</dt><dd dir="auto">{guide.metadata[field].trim() || copy.empty}</dd></div>)}
+            </dl>
+          )}
+        </section>
         <div className="supply-grid">
-          {lists.map(({ key, icon: Icon }) => {
+          {guideLists.map((key) => {
+            const Icon = listIcons[key];
             const entries = guide[key].map((item) => item[language]);
             const visible = entries.filter((item) => item.trim());
             return (
               <section key={key} className={`supply-card ${key}`}>
                 <h4><Icon size={18} />{copy[key]}</h4>
+                {(key === "mistakes" || key === "safety") && <span className="evidence-tag">{copy.advice}</span>}
                 {editing ? (
                   <textarea key={language} aria-label={copy[key]} rows={5} defaultValue={entries.join("\n").trimEnd()} onChange={(event) => changeList(key, event.target.value)} />
                 ) : visible.length ? <ul>{visible.map((item, index) => <li key={index}>{item}</li>)}</ul> : <p>{copy.empty}</p>}
@@ -68,30 +109,43 @@ export function GuideEditor({ guide, frames, language, editing, onLanguage, onEd
         </div>
         <h4 className="method-title">{copy.steps}</h4>
         <ol className="step-list">
-          {guide.steps.map((step, index) => (
-            <li key={step.timestampSeconds} className="step-card">
-              <button className="frame-button" onClick={() => onSeek(step.timestampSeconds)} aria-label={`Jump to ${formatTimestamp(step.timestampSeconds)} in the source video`}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                {frames[index] ? <img src={frames[index]} alt="" /> : <span className="frame-missing"><ImageOff size={23} />Frame unavailable</span>}
-                <span className="timestamp" dir="ltr"><Clock3 size={13} />{formatTimestamp(step.timestampSeconds)}</span>
-              </button>
-              <div className="step-content">
-                <span className="step-number">{new Intl.NumberFormat(language).format(index + 1)}</span>
-                {editing ? (
-                  <div className="editor-fields">
-                    <input aria-label={`Step ${index + 1} title`} value={step.title[language]} onChange={(event) => {
-                      const title = changeText(step.title, event.target.value);
-                      onChange({ ...guide, steps: guide.steps.map((item, position) => position === index ? { ...item, title } : item) });
-                    }} />
-                    <textarea aria-label={`Step ${index + 1} instructions`} rows={4} value={step.instruction[language]} onChange={(event) => {
-                      const instruction = changeText(step.instruction, event.target.value);
-                      onChange({ ...guide, steps: guide.steps.map((item, position) => position === index ? { ...item, instruction } : item) });
-                    }} />
-                  </div>
-                ) : <div><h5>{step.title[language]}</h5><p>{step.instruction[language]}</p></div>}
-              </div>
-            </li>
-          ))}
+          {guide.steps.map((step, index) => {
+            const stamp = formatTimestamp(step.timestampSeconds);
+            const stepNumber = new Intl.NumberFormat(language).format(index + 1);
+            const frame = <>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {frames[index] ? <img src={frames[index]} alt={onSeek ? "" : step.title[language]} /> : <span className="frame-missing"><ImageOff size={23} />{copy.missingFrame}</span>}
+              <span className="timestamp" dir="ltr"><Clock3 size={13} />{stamp}</span>
+            </>;
+            return (
+              <li key={step.timestampSeconds} className="step-card">
+                {onSeek
+                  ? <button className="frame-button" onClick={() => onSeek(step.timestampSeconds)} aria-label={`Jump to ${stamp} in the source video`}>{frame}</button>
+                  : <div className="frame-button">{frame}</div>}
+                <div className="step-content">
+                  <span className="step-number">{stepNumber}</span>
+                  {editing ? (
+                    <div className="editor-fields">
+                      {stepTextFields.map((key) => {
+                        const label = key === "title" ? copy.stepTitle : copy[key];
+                        const props = {
+                          value: step[key][language],
+                          onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => changeStep(index, { [key]: changeText(step[key], event.target.value) }),
+                        };
+                        return <label key={key}><span>{label}</span>{key === "title" ? <input aria-label={`${copy.step} ${stepNumber} ${label.toLowerCase()}`} {...props} />
+                          : <textarea aria-label={`${copy.step} ${stepNumber} ${label.toLowerCase()}`} rows={3} {...props} />}</label>;
+                      })}
+                      <label><span>{copy.basis}</span><select value={step.basis} onChange={(event) => changeStep(index, { basis: event.target.value === "inferred" ? "inferred" : "observed" })}>
+                        <option value="observed">{copy.observed}</option><option value="inferred">{copy.inferred}</option>
+                      </select></label>
+                    </div>
+                  ) : <div className="step-details"><span className="evidence-tag">{copy[step.basis]}</span><h5>{step.title[language]}</h5><p>{step.instruction[language]}</p>
+                    <dl className="step-evidence"><dt>{copy.evidence}</dt><dd>{step.evidence[language]}</dd><dt>{copy.why} · {copy.inferred}</dt><dd>{step.why[language]}</dd></dl>
+                  </div>}
+                </div>
+              </li>
+            );
+          })}
         </ol>
       </div>
     </section>

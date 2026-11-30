@@ -14,6 +14,7 @@ export default function Home() {
         <div className="shell header-inner">
           <a href="#" className="brand" aria-label="CraftArchive home"><span className="brand-mark"><LibraryBig size={20} /></span>Craft<span>Archive</span></a>
           <nav aria-label="Main navigation">
+            <a href="#library" className="nav-library"><LibraryBig size={17} /><span>Library</span></a>
             <a href="#how-it-works" className="nav-about">How it works</a>
             <a href="#studio" className="button header-button"><Upload size={16} />Open studio</a>
           </nav>
