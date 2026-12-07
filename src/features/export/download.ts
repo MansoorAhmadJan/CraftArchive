@@ -35,13 +35,13 @@ const documentStyles = `
   article[dir=ltr] .record dd { text-align:left; }
   .source a { display:inline-block; max-inline-size:100%; unicode-bidi:isolate; }
   .supplies section { padding:.7rem .85rem; border:1px solid var(--line); border-radius:.45rem; }
-  .supplies ul,.steps { margin-block:.35rem 0; padding-inline-start:1.3em; }
+  .supplies ul { margin-block:.35rem 0; padding-inline-start:1.3em; }
+  .steps { margin-block:.35rem 0; padding-inline-start:0; list-style:none; }
   .supplies p { margin-block-end:0; }
   .tag,.timestamp-inline { color:var(--muted); font-size:.84em; font-weight:500; }
   .tag { display:block; margin-block:.15em; }
-  .steps { padding-inline-start:1.35em; }
-  .step { padding-block:.8rem; border-block-end:1px solid var(--line); }
-  .step::marker { color:var(--clay); font-weight:700; }
+  .step { position:relative; padding-block:.8rem; padding-inline-start:2rem; border-block-end:1px solid var(--line); }
+  .step-number { position:absolute; inset-inline-start:0; inset-block-start:.8rem; inline-size:1.5rem; color:var(--clay); font-weight:700; text-align:end; }
   .step-lead { margin-block-end:.35rem; }
   .step-heading { display:flex; flex-wrap:wrap; align-items:baseline; gap:.15rem .65rem; }
   .timestamp-inline { font: .85rem/1.5 ui-monospace,monospace; }
@@ -79,15 +79,13 @@ const documentStyles = `
     .supplies { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:2mm 6mm; }
     article[dir=rtl] .supplies { grid-template-columns:minmax(0,1fr); }
     .supplies section { padding:1mm 0; border:0; border-radius:0; border-block-end:1px solid var(--line); }
-    figure { break-inside:avoid; }
-    .step { padding-block:3mm; }
-    .step-lead:has(figure) { display:grid; grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr); gap:0 4mm; align-items:start; }
-    .step-lead:has(figure) .step-copy { grid-column:2; grid-row:1; }
-    .step-lead:has(figure) figure { grid-column:1; grid-row:1; }
-    article[dir=rtl] .step-lead:has(figure) { display:block; }
+    .step { padding-block:3mm; padding-inline-start:8mm; }
+    .step-number { inset-block-start:3mm; inline-size:6mm; }
+    .step-lead:has(figure) { display:block; }
+    figure { margin-block:0 2mm; break-after:avoid; }
     .step-heading { break-inside:avoid; break-after:avoid; }
     figure img { inline-size:100%; max-inline-size:105mm; max-block-size:65mm; object-fit:contain; border-radius:0; }
-    article[dir=rtl] figure img { margin-inline:auto; }
+    figure img { margin-inline:auto; }
     .tag,.timestamp-inline { color:#4d4137; }
     a { color:inherit; }
   }
@@ -125,11 +123,12 @@ ${items.length ? `<ul>${items.map((item) => `<li>${escapeHtml(item)}</li>`).join
       const frame = frames[index];
       const thumbnail = frame && /^data:image\/jpeg;base64,[\w+/=]+$/.test(frame)
         ? `<figure><img src="${frame}" alt="${escapeHtml(step.title[language])}"></figure>` : "";
-      return `<li class="step"><div class="step-lead">
-<div class="step-copy"><div class="step-heading"><h3>${escapeHtml(step.title[language])}</h3><bdi dir="ltr" class="timestamp-inline">${formatTimestamp(step.timestampSeconds)}</bdi></div>
+      const stepNumber = new Intl.NumberFormat(language).format(index + 1);
+      return `<li class="step"><span class="step-number" aria-hidden="true">${stepNumber}.</span><div class="step-lead">
+${thumbnail}<div class="step-copy"><div class="step-heading"><h3>${escapeHtml(step.title[language])}</h3><bdi dir="ltr" class="timestamp-inline">${formatTimestamp(step.timestampSeconds)}</bdi></div>
 <p class="verbatim"><strong>${copy[step.basis]}</strong> ${escapeHtml(step.instruction[language])}</p>
 <dl class="annotation"><dt>${copy.evidence}</dt><dd>${escapeHtml(step.evidence[language])}</dd>
-<dt>${copy.why} · ${copy.inferred}</dt><dd>${escapeHtml(step.why[language])}</dd></dl></div>${thumbnail}</div></li>`;
+<dt>${copy.why} · ${copy.inferred}</dt><dd>${escapeHtml(step.why[language])}</dd></dl></div></div></li>`;
     }).join("");
     return `<article id="${language}" lang="${language}" dir="${language === "en" ? "ltr" : "rtl"}">
 <h1>${escapeHtml(guide.title[language])}</h1><p class="overview verbatim">${escapeHtml(guide.overview[language])}</p>

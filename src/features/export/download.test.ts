@@ -55,6 +55,7 @@ describe("guide export HTML", () => {
     expect(articleLanguages).toEqual([language]);
     expect(html).toContain(guide.title[language]);
     expect(html).toContain(guide.steps[0].instruction[language]);
+    expect(html).toContain(`<span class="step-number" aria-hidden="true">${new Intl.NumberFormat(language).format(1)}.</span>`);
     expect(html).toContain(guide.safety[0][language]);
     expect(html).toContain(guide.safetyEvidence![0][language]);
     expect(html).toContain("Archive artisan");
@@ -110,10 +111,15 @@ describe("guide export HTML", () => {
     expect(html).toContain("content:counter(page)");
     expect(html).toContain("max-block-size:65mm");
     expect(html).toContain("object-fit:contain");
-    expect(html).toContain("article[dir=rtl] .step-lead:has(figure) { display:block; }");
-    expect(html).toContain(".step-lead:has(figure) .step-copy { grid-column:2; grid-row:1; }");
+    expect(html).toContain(".steps { margin-block:.35rem 0; padding-inline-start:0; list-style:none; }");
+    expect(html).toContain(".step-lead:has(figure) { display:block; }");
+    expect(html).toContain("figure { margin-block:0 2mm; break-after:avoid; }");
+    expect(html).not.toContain("figure { break-inside:avoid; }");
     expect(html).toContain(".step-heading { break-inside:avoid; break-after:avoid; }");
-    expect(html).toMatch(/<div class="step-copy"><div class="step-heading">[\s\S]*?<\/div>\s*<p class="verbatim">/);
+    const firstStepStart = html.indexOf('<li class="step">');
+    const firstStep = html.slice(firstStepStart, html.indexOf("</li>", firstStepStart));
+    expect(firstStep.indexOf("<figure>")).toBeLessThan(firstStep.indexOf('<div class="step-copy">'));
+    expect(firstStep).toContain(`<span class="step-number" aria-hidden="true">${new Intl.NumberFormat("ur").format(1)}.</span>`);
     expect(html).not.toContain("break-before:page");
   });
 });
