@@ -2,6 +2,8 @@
 import { languageCopy } from "@/features/craft-guides/copy";
 import { formatTimestamp, guideLists, languages, metadataFields, type Guide, type Language } from "@/features/craft-guides/guide";
 
+export type ExportScope = "current" | "all";
+
 const documentStyles = `
   :root { color-scheme: light; --ink:#30251e; --muted:#625246; --clay:#873c29; --line:#e1d3c3; }
   *, *::before, *::after { box-sizing:border-box; }
@@ -13,8 +15,8 @@ const documentStyles = `
   a { color:var(--clay); text-underline-offset:.16em; }
   a:focus-visible { outline:2px solid var(--clay); outline-offset:3px; }
   article { margin-block:1rem 1.5rem; padding:clamp(1rem,4vw,2.4rem); background:#fffaf2; border:1px solid var(--line); border-radius:.75rem; }
-  article[lang=ur] { font-family:"Noto Nastaliq Urdu","Urdu Typesetting","Noto Naskh Arabic",Tahoma,serif; line-height:2; }
-  article[lang=ps] { font-family:"Noto Naskh Arabic","Noto Sans Arabic",Tahoma,serif; line-height:1.85; }
+  article[lang=ur] { font-family:"Noto Nastaliq Urdu","Noto Naskh Arabic","Noto Sans Arabic","Urdu Typesetting","Segoe UI",Tahoma,Arial,sans-serif; line-height:2.15; }
+  article[lang=ps] { font-family:"Noto Naskh Arabic","Noto Sans Arabic","Segoe UI",Tahoma,Arial,sans-serif; line-height:1.95; }
   h1,h2,h3 { margin:0; line-height:1.3; }
   article[dir=rtl] :is(h1,h2,h3) { line-height:1.85; }
   h1 { font:500 clamp(2rem,5vw,3.4rem)/1.15 Georgia,serif; overflow-wrap:anywhere; }
@@ -47,16 +49,25 @@ const documentStyles = `
   figure img { display:block; inline-size:auto; block-size:auto; max-inline-size:100%; max-block-size:17rem; border-radius:.4rem; }
   .annotation { margin:.45rem 0 0; padding-inline-start:.65rem; border-inline-start:2px solid var(--line); }
   .annotation dd { margin-block-end:.35em; }
-  @page { margin:17mm 18mm 18mm; }
+  @page {
+    size:A4;
+    margin:18mm 17mm 19mm;
+    @bottom-center {
+      content:counter(page);
+      color:#625246;
+      font:9pt ui-monospace,monospace;
+    }
+  }
   @media print {
     body { background:white; color:#221c17; font-size:10.5pt; }
     .masthead,main { max-inline-size:none; padding:0; }
     .masthead { padding-block:0 4mm; border-block-end:1px solid var(--line); }
     nav { display:none; }
     article { background:transparent; border:0; border-radius:0; margin:0; padding:4mm 0 0; }
-    article[lang=ur],article[lang=ps] { line-height:1.6; }
-    article[dir=rtl] :is(h1,h2,h3) { line-height:1.55; }
-    article + article { break-before:page; padding-block-start:0; }
+    article[lang=ur] { line-height:2.05; }
+    article[lang=ps] { line-height:1.9; }
+    article[dir=rtl] :is(h1,h2,h3) { line-height:1.75; }
+    article + article { break-before:auto; padding-block-start:6mm; }
     h1 { font-size:26pt; }
     h2 { font-size:15pt; }
     h3 { font-size:11.5pt; }
@@ -64,13 +75,19 @@ const documentStyles = `
     p,dd,li { orphans:3; widows:3; }
     .record-section,.supplies,.method { margin-block-start:4mm; }
     .record { grid-template-columns:repeat(2,minmax(0,1fr)); gap:2mm 5mm; }
-    .supplies { display:block; columns:2; column-gap:6mm; }
-    .supplies section { padding:1mm 0; border:0; border-radius:0; border-block-end:1px solid var(--line); break-inside:avoid; }
-    .record > div,.step-lead,figure { break-inside:avoid; }
+    article[dir=rtl] .record { grid-template-columns:minmax(0,1fr); }
+    .supplies { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:2mm 6mm; }
+    article[dir=rtl] .supplies { grid-template-columns:minmax(0,1fr); }
+    .supplies section { padding:1mm 0; border:0; border-radius:0; border-block-end:1px solid var(--line); }
+    figure { break-inside:avoid; }
     .step { padding-block:3mm; }
-    .step-lead:has(figure) { display:grid; grid-template-columns:minmax(0,4fr) minmax(0,6fr); gap:0 4mm; align-items:start; }
-    .step-heading { grid-column:1/-1; }
-    figure img { max-block-size:48mm; border-radius:0; }
+    .step-lead:has(figure) { display:grid; grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr); gap:0 4mm; align-items:start; }
+    .step-lead:has(figure) .step-copy { grid-column:2; grid-row:1; }
+    .step-lead:has(figure) figure { grid-column:1; grid-row:1; }
+    article[dir=rtl] .step-lead:has(figure) { display:block; }
+    .step-heading { break-inside:avoid; break-after:avoid; }
+    figure img { inline-size:100%; max-inline-size:105mm; max-block-size:65mm; object-fit:contain; border-radius:0; }
+    article[dir=rtl] figure img { margin-inline:auto; }
     .tag,.timestamp-inline { color:#4d4137; }
     a { color:inherit; }
   }
@@ -87,8 +104,9 @@ function attributionHtml(value: string) {
     : `<a href="${escapeHtml(part.href)}" dir="ltr" rel="noopener noreferrer">${escapeHtml(part.label)}</a>`).join("");
 }
 
-function buildGuideHtml(guide: Guide, frames: (string | null)[], selected: Language) {
-  const sections = [selected, ...languages.filter((language) => language !== selected)].map((language) => {
+export function buildGuideHtml(guide: Guide, frames: (string | null)[], selected: Language, scope: ExportScope) {
+  const exportLanguages = scope === "current" ? [selected] : [selected, ...languages.filter((language) => language !== selected)];
+  const sections = exportLanguages.map((language) => {
     const copy = languageCopy[language];
     const listLabels: Partial<Record<(typeof guideLists)[number], string>> = {
       mistakes: copy.advice, safety: copy.safetyAdvice, safetyEvidence: copy.observed,
@@ -108,24 +126,27 @@ ${items.length ? `<ul>${items.map((item) => `<li>${escapeHtml(item)}</li>`).join
       const thumbnail = frame && /^data:image\/jpeg;base64,[\w+/=]+$/.test(frame)
         ? `<figure><img src="${frame}" alt="${escapeHtml(step.title[language])}"></figure>` : "";
       return `<li class="step"><div class="step-lead">
-<div class="step-heading"><h3>${escapeHtml(step.title[language])}</h3><bdi dir="ltr" class="timestamp-inline">${formatTimestamp(step.timestampSeconds)}</bdi></div>
-${thumbnail}<div class="step-copy"><p class="verbatim"><strong>${copy[step.basis]}</strong> ${escapeHtml(step.instruction[language])}</p>
+<div class="step-copy"><div class="step-heading"><h3>${escapeHtml(step.title[language])}</h3><bdi dir="ltr" class="timestamp-inline">${formatTimestamp(step.timestampSeconds)}</bdi></div>
+<p class="verbatim"><strong>${copy[step.basis]}</strong> ${escapeHtml(step.instruction[language])}</p>
 <dl class="annotation"><dt>${copy.evidence}</dt><dd>${escapeHtml(step.evidence[language])}</dd>
-<dt>${copy.why} · ${copy.inferred}</dt><dd>${escapeHtml(step.why[language])}</dd></dl></div></div></li>`;
+<dt>${copy.why} · ${copy.inferred}</dt><dd>${escapeHtml(step.why[language])}</dd></dl></div>${thumbnail}</div></li>`;
     }).join("");
     return `<article id="${language}" lang="${language}" dir="${language === "en" ? "ltr" : "rtl"}">
 <h1>${escapeHtml(guide.title[language])}</h1><p class="overview verbatim">${escapeHtml(guide.overview[language])}</p>
 <section class="record-section"><h2>${copy.metadata}</h2><dl class="record"><div><dt>${copy.reviewStatus}</dt><dd>${copy[guide.metadata.reviewStatus]}</dd></div>${metadata}</dl></section>
 <div class="supplies">${lists}</div><section class="method"><h2>${copy.steps}</h2><ol class="steps">${steps}</ol></section></article>`;
   }).join("");
+  const navigation = scope === "all"
+    ? `<nav aria-label="Guide languages" lang="en">${languages.map((language) => `<a href="#${language}" lang="${language}">${languageCopy[language].name}</a>`).join("")}</nav>`
+    : "";
   return `<!doctype html><html lang="${selected}" dir="${selected === "en" ? "ltr" : "rtl"}"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${escapeHtml(guide.title[selected])} | CraftArchive</title><style>${documentStyles}</style></head>
-<body><header class="masthead"><strong class="brand" lang="en">CraftArchive</strong><nav aria-label="Guide languages" lang="en">${languages.map((language) => `<a href="#${language}" lang="${language}">${languageCopy[language].name}</a>`).join("")}</nav></header><main>${sections}</main></body></html>`;
+<body><header class="masthead"><strong class="brand" lang="en">CraftArchive</strong>${navigation}</header><main>${sections}</main></body></html>`;
 }
 
-export function downloadGuide(guide: Guide, frames: (string | null)[], selected: Language) {
-  const url = URL.createObjectURL(new Blob([buildGuideHtml(guide, frames, selected)], { type: "text/html;charset=utf-8" }));
+export function downloadGuide(guide: Guide, frames: (string | null)[], selected: Language, scope: ExportScope) {
+  const url = URL.createObjectURL(new Blob([buildGuideHtml(guide, frames, selected, scope)], { type: "text/html;charset=utf-8" }));
   const link = document.createElement("a");
   const slug = guide.title.en.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 64);
   link.href = url;
@@ -136,12 +157,12 @@ export function downloadGuide(guide: Guide, frames: (string | null)[], selected:
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export function printGuide(guide: Guide, frames: (string | null)[], selected: Language) {
+export function printGuide(guide: Guide, frames: (string | null)[], selected: Language, scope: ExportScope) {
   const preview = window.open("", "_blank");
   if (!preview) return false;
   preview.opener = null;
   preview.document.open();
-  preview.document.write(buildGuideHtml(guide, frames, selected));
+  preview.document.write(buildGuideHtml(guide, frames, selected, scope));
   preview.document.close();
   const ready = [preview.document.fonts.ready, ...Array.from(preview.document.images, (image) => image.decode())];
   void Promise.allSettled(ready).then(() => {
