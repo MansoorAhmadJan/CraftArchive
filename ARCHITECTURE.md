@@ -23,4 +23,6 @@ Earlier guides keep their existing translations, safety recommendations, review 
 
 ## Export
 
-Offline HTML and browser printing use the same escaped document with three language sections, RTL direction for Urdu and Pashto, embedded keyframes, and archival metadata. The print stylesheet starts each language on a new page. The browser supplies PDF generation and printer selection.
+Offline HTML and browser printing use the same escaped document renderer. The export scope is either the currently selected language (the default) or all three translations; all-language exports place the selected language first and include navigation. Both scopes retain RTL direction for Urdu and Pashto, embedded keyframes, archive metadata, review status, evidence labels, and safety information.
+
+The print stylesheet targets A4, declares page margins, and adds centered page numbers in browsers that support page-margin boxes. Content flows naturally between language sections without forced page breaks. Print rules keep headings with following content, allow long steps to flow across pages, enlarge keyframes while preserving their aspect ratios, and give Urdu and Pashto wider text flow and increased line spacing. The browser supplies PDF generation and printer selection, so final print behavior can still vary by browser and print-dialog settings.

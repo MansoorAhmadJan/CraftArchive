@@ -5,7 +5,7 @@ import { useState } from "react";
 import { attributionParts } from "@/features/craft-guides/attribution";
 import { languageCopy } from "@/features/craft-guides/copy";
 import { formatTimestamp, guideLists, languages, metadataFields, type Guide, type GuideStep, type Language, type Translation } from "@/features/craft-guides/guide";
-import { downloadGuide, printGuide } from "@/features/export/download";
+import { downloadGuide, printGuide, type ExportScope } from "@/features/export/download";
 
 type Props = {
   guide: Guide;
@@ -26,6 +26,7 @@ const stepTextFields = ["title", "instruction", "evidence", "why"] as const;
 
 export function GuideEditor({ guide, frames, language, editing, saved, saving, onLanguage, onEdit, onChange, onSave, onSeek }: Props) {
   const [printError, setPrintError] = useState(false);
+  const [exportScope, setExportScope] = useState<ExportScope>("current");
   const copy = languageCopy[language];
   const changeText = (text: Translation, value: string) => ({ ...text, [language]: value });
 
@@ -48,8 +49,14 @@ export function GuideEditor({ guide, frames, language, editing, saved, saving, o
         <div className="guide-label"><ListChecks size={19} /><h2 id="guide-heading">Craft guide</h2></div>
         <div className="guide-actions">
           <button className="button secondary" onClick={onEdit}><PencilLine size={16} />{editing ? "Done editing" : "Edit guide"}</button>
-          <button className="button secondary" onClick={() => downloadGuide(guide, frames, language)}><Download size={16} />Export HTML</button>
-          <button className="button secondary" onClick={() => setPrintError(!printGuide(guide, frames, language))}><Printer size={16} />Print / Save PDF</button>
+          <label className="export-scope">Export scope
+            <select value={exportScope} onChange={(event) => setExportScope(event.currentTarget.value === "all" ? "all" : "current")}>
+              <option value="current">Current language</option>
+              <option value="all">All three languages</option>
+            </select>
+          </label>
+          <button className="button secondary" onClick={() => downloadGuide(guide, frames, language, exportScope)}><Download size={16} />Export HTML</button>
+          <button className="button secondary" onClick={() => setPrintError(!printGuide(guide, frames, language, exportScope))}><Printer size={16} />Print / Save PDF</button>
           <button className="button primary" onClick={onSave} disabled={saving || saved}><Save size={16} />{saving ? "Saving…" : saved ? "Saved" : "Save to library"}</button>
         </div>
       </div>

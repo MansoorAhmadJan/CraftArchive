@@ -90,6 +90,8 @@ progress { width: min(100%, 230px); height: .6rem; accent-color: var(--clay); }
 .guide-label { color: var(--clay); }
 .guide-label h2 { font-size: .95rem; font-weight: 720; margin: 0; }
 .guide-actions { gap: .55rem; }
+.export-scope { display: inline-flex; align-items: center; gap: .4rem; color: var(--muted); font-size: .875rem; white-space: nowrap; }
+.export-scope select { min-height: 44px; max-width: 180px; padding: .5rem .65rem; border: 1px solid #d8c8b6; border-radius: 7px; color: var(--clay-dark); background: var(--cream); }
 .language-switch { display: inline-flex; border: 1px solid var(--line); padding: .22rem; gap: .16rem; border-radius: 8px; background: #f6ede1; margin-block: 1.25rem; }
 .language-switch button { color: var(--muted); border-radius: 5px; min-width: 67px; min-height: 39px; padding: .25rem .65rem; }
 .language-switch button[aria-pressed="true"] { background: var(--cream); color: var(--clay-dark); box-shadow: 0 1px 4px #3c281922; font-weight: 720; }
