@@ -151,6 +151,9 @@ progress { width: min(100%, 230px); height: .6rem; accent-color: var(--clay); }
 .step-evidence { margin: .55rem 0 0; padding-inline-start: .65rem; border-inline-start: 2px solid var(--line); }
 .step-evidence dt { font-size: .9rem; font-weight: 700; margin-top: .35rem; }
 .step-details { min-width: 0; }
+.guide-playback { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem .85rem; margin-block: .75rem; }
+.guide-playback small { flex-basis: 100%; }
+.step-card[aria-current="step"] { outline: 2px solid currentColor; outline-offset: 2px; }
 
 @media (max-width: 820px) {
   .shell { width: calc(100% - 42px); }
