@@ -1,73 +1,138 @@
 import { useEffect, useRef, useState } from "react";
 import type { Guide, Language } from "@/features/craft-guides/guide";
 
-const preferredLocale: Record<Language, string> = { en: "en-US", ur: "ur-PK", ps: "ps-PK" };
+const preferredLocale: Record<Language, string> = { en: "en-us", ur: "ur-pk", ps: "ps-pk" };
 
 type NarrationStatus = {
   index: number;
-  kind: "playing" | "speechUnsupported" | "voiceUnavailable" | "speechFailed";
+  kind: "playing" | "loadingVoice" | "speechUnsupported" | "voiceUnavailable" | "speechFailed";
+  wholeGuide: boolean;
+};
+
+type Playback = {
+  index: number;
+  controller: AbortController;
+  cancel: () => void;
 };
 
 export function useStepNarration(guide: Guide, language: Language, editing: boolean) {
   const [status, setStatus] = useState<NarrationStatus | null>(null);
-  const active = useRef<{ index: number; utterance: SpeechSynthesisUtterance } | null>(null);
+  const active = useRef<Playback | null>(null);
 
   useEffect(() => {
     window.speechSynthesis?.getVoices();
     return () => {
-      if (active.current) {
-        active.current = null;
-        window.speechSynthesis.cancel();
-      }
+      const playback = active.current;
+      active.current = null;
+      playback?.controller.abort();
+      playback?.cancel();
       setStatus(null);
     };
   }, [guide, language, editing]);
 
-  function toggle(index: number, instruction: string) {
+  function stop() {
+    const playback = active.current;
+    active.current = null;
+    playback?.controller.abort();
+    playback?.cancel();
+    setStatus(null);
+  }
+
+  function play(index: number, wholeGuide = false) {
+    const stopCurrentStep = !wholeGuide && active.current?.index === index;
+    stop();
+    if (stopCurrentStep) return;
+
     const speech = window.speechSynthesis;
-    if (!speech || typeof window.SpeechSynthesisUtterance !== "function") {
-      setStatus({ index, kind: "speechUnsupported" });
-      return;
+    const voices = speech?.getVoices().filter((voice) => normalize(voice.lang).split("-")[0] === language) ?? [];
+    const voice = typeof window.SpeechSynthesisUtterance === "function"
+      ? voices.find((item) => normalize(item.lang) === preferredLocale[language]) ?? voices.find((item) => item.default) ?? voices[0]
+      : undefined;
+    const useOnlineVoice = !voice && language !== "en" && typeof AudioContext === "function";
+    const context = useOnlineVoice ? new AudioContext() : null;
+    // Unlock audio from the button click, before an online synthesis request.
+    const ready = context?.resume().then(() => true, () => false);
+    const playback: Playback = { index, controller: new AbortController(), cancel: () => {} };
+    active.current = playback;
+
+    function finish(kind?: NarrationStatus["kind"]) {
+      if (active.current !== playback) return;
+      active.current = null;
+      setStatus(kind ? { index: playback.index, kind, wholeGuide } : null);
+      if (context) void context.close().catch(() => {});
     }
 
-    const previous = active.current;
-    if (previous) {
-      active.current = null;
-      speech.cancel();
-      if (previous.index === index) {
-        setStatus(null);
-        return;
+    function next() {
+      const nextIndex = wholeGuide
+        ? guide.steps.findIndex((step, position) => position > playback.index && step.instruction[language].trim())
+        : -1;
+      if (nextIndex < 0) finish();
+      else speak(nextIndex);
+    }
+
+    async function speakOnline(text: string) {
+      if (!context) return;
+      playback.cancel = () => { void context.close().catch(() => {}); };
+      try {
+        const response = await fetch("/api/narration", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ language, text }),
+          signal: playback.controller.signal,
+        });
+        if (response.status === 503) return finish("voiceUnavailable");
+        if (!response.ok || !await ready) return finish("speechFailed");
+        const audio = await context.decodeAudioData(await response.arrayBuffer());
+        if (active.current !== playback) return;
+        const source = context.createBufferSource();
+        source.buffer = audio;
+        source.connect(context.destination);
+        source.onended = () => {
+          if (active.current === playback) next();
+        };
+        setStatus({ index: playback.index, kind: "playing", wholeGuide });
+        source.start();
+      } catch {
+        finish("speechFailed");
       }
     }
 
-    const voices = speech.getVoices().filter((voice) => voice.lang.toLowerCase().split(/[-_]/)[0] === language);
-    const voice = voices.find((item) => item.lang.toLowerCase().replace("_", "-") === preferredLocale[language].toLowerCase())
-      ?? voices.find((item) => item.default)
-      ?? voices[0];
+    function speak(stepIndex: number) {
+      playback.index = stepIndex;
+      const text = guide.steps[stepIndex].instruction[language].trim();
+      if (context) {
+        setStatus({ index: stepIndex, kind: "loadingVoice", wholeGuide });
+        void speakOnline(text);
+        return;
+      }
+      if (!speech || !voice) return finish(speech ? "voiceUnavailable" : "speechUnsupported");
 
-    if (!voice) {
-      setStatus({ index, kind: "voiceUnavailable" });
-      return;
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.voice = voice;
+      utterance.lang = voice.lang;
+      utterance.onend = () => {
+        if (active.current === playback && playback.index === stepIndex) next();
+      };
+      utterance.onerror = () => {
+        if (playback.index === stepIndex) finish("speechFailed");
+      };
+      playback.cancel = () => speech.cancel();
+      setStatus({ index: stepIndex, kind: "playing", wholeGuide });
+      try {
+        speech.speak(utterance);
+      } catch {
+        finish("speechFailed");
+      }
     }
 
-    const utterance = new SpeechSynthesisUtterance(instruction);
-    utterance.voice = voice;
-    utterance.lang = voice.lang;
-    function finish(failed: boolean) {
-      if (active.current?.utterance !== utterance) return;
-      active.current = null;
-      setStatus(failed ? { index, kind: "speechFailed" } : null);
-    }
-    utterance.onend = () => finish(false);
-    utterance.onerror = () => finish(true);
-    active.current = { index, utterance };
-    setStatus({ index, kind: "playing" });
-    try {
-      speech.speak(utterance);
-    } catch {
-      finish(true);
-    }
+    const first = guide.steps.findIndex((step, position) => position >= index && step.instruction[language].trim());
+    if (first < 0) finish();
+    else speak(first);
   }
 
-  return { status, toggle };
+  return { status, play, stop };
+}
+
+function normalize(locale: string) {
+  return locale.toLowerCase().replaceAll("_", "-");
 }
