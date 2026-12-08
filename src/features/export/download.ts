@@ -79,12 +79,12 @@ const documentStyles = `
     .supplies { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:2mm 6mm; }
     article[dir=rtl] .supplies { grid-template-columns:minmax(0,1fr); }
     .supplies section { padding:1mm 0; border:0; border-radius:0; border-block-end:1px solid var(--line); }
-    .step { padding-block:3mm; padding-inline-start:8mm; }
+    .step { padding-block:3mm; padding-inline-start:8mm; break-inside:avoid; }
     .step-number { inset-block-start:3mm; inline-size:6mm; }
     .step-lead:has(figure) { display:block; }
     figure { margin-block:0 2mm; break-after:avoid; }
     .step-heading { break-inside:avoid; break-after:avoid; }
-    figure img { inline-size:100%; max-inline-size:105mm; max-block-size:65mm; object-fit:contain; border-radius:0; }
+    figure img { inline-size:100%; max-inline-size:105mm; max-block-size:55mm; object-fit:contain; border-radius:0; }
     figure img { margin-inline:auto; }
     .tag,.timestamp-inline { color:#4d4137; }
     a { color:inherit; }

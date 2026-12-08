@@ -109,9 +109,10 @@ describe("guide export HTML", () => {
     expect(html).toContain("margin:18mm 17mm 19mm");
     expect(html).toContain("@bottom-center");
     expect(html).toContain("content:counter(page)");
-    expect(html).toContain("max-block-size:65mm");
+    expect(html).toContain("max-block-size:55mm");
     expect(html).toContain("object-fit:contain");
     expect(html).toContain(".steps { margin-block:.35rem 0; padding-inline-start:0; list-style:none; }");
+    expect(html).toContain(".step { padding-block:3mm; padding-inline-start:8mm; break-inside:avoid; }");
     expect(html).toContain(".step-lead:has(figure) { display:block; }");
     expect(html).toContain("figure { margin-block:0 2mm; break-after:avoid; }");
     expect(html).not.toContain("figure { break-inside:avoid; }");
