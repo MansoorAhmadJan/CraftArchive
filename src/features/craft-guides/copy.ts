@@ -6,6 +6,10 @@
     culturalContext: "Cultural context", sourceAttribution: "Source attribution", reviewStatus: "Review status", draft: "AI-generated draft", reviewed: "Human-reviewed",
     title: "Craft title", overview: "Overview", step: "Step", stepTitle: "Title", instruction: "Instructions", basis: "Evidence classification", missingFrame: "Frame unavailable",
     safetyEvidence: "Safety measures in the footage", safetyAdvice: "Inferred recommendations",
+    listenToStep: "Listen to step", stopListening: "Stop listening",
+    speechUnsupported: "This browser doesn’t support narration.",
+    voiceUnavailable: "No English voice is available in this browser.",
+    speechFailed: "Playback failed. Try again.",
   },
   ur: {
     name: "اردو", tools: "اوزار", materials: "سامان", safety: "حفاظتی تدابیر", steps: "طریقۂ کار", empty: "کوئی اندراج نہیں",
@@ -14,6 +18,10 @@
     culturalContext: "ثقافتی پس منظر", sourceAttribution: "ماخذ اور حوالہ", reviewStatus: "جائزے کی حالت", draft: "مصنوعی ذہانت کا تیار کردہ مسودہ", reviewed: "انسانی جائزہ مکمل",
     title: "دستکاری کا عنوان", overview: "خلاصہ", step: "مرحلہ", stepTitle: "عنوان", instruction: "ہدایات", basis: "شواہد کی درجہ بندی", missingFrame: "تصویر دستیاب نہیں",
     safetyEvidence: "ویڈیو میں دکھائی یا بتائی گئی حفاظتی تدابیر", safetyAdvice: "مشاہدے کی بنیاد پر حفاظتی مشورے",
+    listenToStep: "یہ مرحلہ سنیں", stopListening: "آواز بند کریں",
+    speechUnsupported: "اس براؤزر میں متن پڑھ کر سنانے کی سہولت موجود نہیں۔",
+    voiceUnavailable: "اس براؤزر میں اردو آواز دستیاب نہیں۔",
+    speechFailed: "آواز نہیں چل سکی۔ دوبارہ کوشش کریں۔",
   },
   ps: {
     name: "پښتو", tools: "وسایل", materials: "توکي", safety: "د خوندي کار سپارښتنې", steps: "د کار پړاوونه", empty: "څه نه دي ثبت شوي",
@@ -22,6 +30,10 @@
     culturalContext: "کلتوري شالید", sourceAttribution: "سرچینه او حواله", reviewStatus: "د بیاکتنې حالت", draft: "د مصنوعي ځیرکتیا له خوا چمتو شوې مسوده", reviewed: "انساني بیاکتنه بشپړه ده",
     title: "د لاسي هنر سرلیک", overview: "لنډیز", step: "پړاو", stepTitle: "سرلیک", instruction: "لارښوونې", basis: "د شواهدو ډول", missingFrame: "انځور نشته",
     safetyEvidence: "په ویډیو کې ښودل شوي یا یاد شوي د خوندیتوب ګامونه", safetyAdvice: "له مشاهدې اخیستل شوې سپارښتنې",
+    listenToStep: "دا پړاو واورئ", stopListening: "غږ بند کړئ",
+    speechUnsupported: "دا براوزر د متن په غږ لوستلو اسانتیا نه لري.",
+    voiceUnavailable: "په دې براوزر کې پښتو غږ نشته.",
+    speechFailed: "غږ ونه غږېد. بیا هڅه وکړئ.",
   },
 };
 
