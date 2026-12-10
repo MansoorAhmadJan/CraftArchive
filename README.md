@@ -4,7 +4,9 @@
 
 CraftArchive turns traditional craft footage into an editable, multilingual archive record. Gemini identifies techniques and explains why steps matter. Each step distinguishes footage evidence from inference, and the guide flags gaps, common mistakes, and safety precautions. The browser captures a real frame at each step timestamp.
 
-Built at MLH × Cloud Native Peshawar Hack Day by Mansoor Ahmad Jan, Awais Khan, and Kashan Nisar. This repository documents the finished hackathon project.
+## MLH × CNP Hackathon
+
+CraftArchive was built for the MLH × CNP Hackathon (Hack Day Peshawar), hosted with Cloud Native Peshawar (CNP). The team was Mansoor Ahmad Jan, Awais Khan, and Kashan Nisar.
 
 ![CraftArchive showing the pottery sample video, language controls, and an English guide](docs/pottery-demo.jpg)
 
