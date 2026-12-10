@@ -4,6 +4,10 @@
 
 CraftArchive turns traditional craft footage into an editable, multilingual archive record. Gemini identifies techniques and explains why steps matter. Each step distinguishes footage evidence from inference, and the guide flags gaps, common mistakes, and safety precautions. The browser captures a real frame at each step timestamp.
 
+Built at MLH × Cloud Native Peshawar Hack Day by Mansoor Ahmad Jan, Awais Khan, and Kashan Nisar. This repository documents the finished hackathon project.
+
+![CraftArchive showing the pottery sample video, language controls, and an English guide](docs/pottery-demo.jpg)
+
 ## Local setup
 
 Use Node.js 24 and npm. Keep the existing `.env.local` if it already has a Gemini API key. Otherwise copy `.env.example` to `.env.local` and set `GEMINI_API_KEY`. Leave the key server-side and out of Git. The default is `gemini-3.5-flash-lite`. To use another model with video and structured JSON support, set `GEMINI_MODEL` in the same file.
